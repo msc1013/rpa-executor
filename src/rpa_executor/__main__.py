@@ -192,10 +192,12 @@ def main(argv: list[str] | None = None) -> int:
 
     logger.info("starting window: %s (status activated=%s)", url, activated)
     try:
+        icon = paths.app_icon()
         webview.start(
             debug=debug,
             private_mode=False,
             storage_path=str(paths.webview2_data_dir(data_root)),
+            icon=str(icon) if icon.is_file() else None,
         )
     finally:
         media.stop()

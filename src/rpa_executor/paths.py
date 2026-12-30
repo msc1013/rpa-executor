@@ -52,6 +52,11 @@ def public_key_path() -> Path:
     return resources_dir() / "public_key.b64"
 
 
+def app_icon() -> Path:
+    """窗口标题栏/任务栏图标（机器人图标），源码运行与打包版共用。"""
+    return resources_dir() / "icons" / "app.ico"
+
+
 def web_dir() -> Path:
     return resources_dir() / "web"
 
