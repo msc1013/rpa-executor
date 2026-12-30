@@ -1,0 +1,223 @@
+/* 独立激活页样式：浅色商务风，与主程序视觉保持一致 */
+:root {
+  --primary: #1677ff;
+  --primary-hover: #4096ff;
+  --primary-active: #0958d9;
+  --bg: #f5f7fa;
+  --border: #e8ecf2;
+  --text: #1f2329;
+  --text-2: #5c6370;
+  --text-3: #8a919f;
+  --error: #ff4d4f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Microsoft YaHei UI', 'Segoe UI', 'PingFang SC', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+
+.selectable,
+textarea {
+  user-select: text;
+}
+
+.activation-page {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 0%, #eaf3ff 0, #f5f7fa 46%, #f5f7fa 100%);
+}
+
+.activation-card {
+  width: 460px;
+  max-width: 100%;
+  background: #fff;
+  border-radius: 14px;
+  padding: 30px 32px 22px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 18px 48px rgba(16, 24, 40, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.activation-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1677ff, #4096ff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  margin-bottom: 14px;
+}
+
+.activation-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.activation-sub {
+  margin: 8px 0 18px;
+  font-size: 13px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.install-code-box {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f5f7fa;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.install-code-text {
+  flex: 1;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn-ghost:hover {
+  background: #e6f4ff;
+  border-color: var(--primary-hover);
+  color: var(--primary-hover);
+}
+
+.btn-ghost:active {
+  border-color: var(--primary-active);
+  color: var(--primary-active);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.code-input {
+  width: 100%;
+  resize: none;
+  padding: 9px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.code-input::placeholder {
+  color: #b5bcc7;
+}
+
+.code-input:hover {
+  border-color: var(--primary-hover);
+}
+
+.code-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.14);
+}
+
+.code-input:disabled {
+  background: #fafafa;
+  color: var(--text-2);
+}
+
+.activation-error {
+  width: 100%;
+  color: var(--error);
+  font-size: 12px;
+  margin-top: 8px;
+  min-height: 16px;
+  word-break: break-word;
+}
+
+.btn-primary {
+  width: 100%;
+  height: 38px;
+  margin-top: 2px;
+  border: none;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-primary:active {
+  background: var(--primary-active);
+}
+
+.btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.activation-footer-link {
+  margin-top: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.activation-footer-link:hover {
+  color: var(--text-2);
+}

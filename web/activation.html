@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>激活 RPA执行器</title>
+  </head>
+  <body>
+    <div class="activation-page">
+      <div class="activation-card">
+        <div class="activation-logo" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="8" width="16" height="11" rx="3.2" />
+            <path d="M12 8V5" />
+            <circle cx="12" cy="3.6" r="1.1" fill="currentColor" stroke="none" />
+            <circle cx="9" cy="13.4" r="1.1" fill="currentColor" stroke="none" />
+            <circle cx="15" cy="13.4" r="1.1" fill="currentColor" stroke="none" />
+            <path d="M9.2 16.4h5.6" />
+          </svg>
+        </div>
+        <h2 class="activation-title">激活 RPA执行器</h2>
+        <p class="activation-sub">请将下方安装码发送给管理员获取激活码</p>
+
+        <div class="install-code-box">
+          <span id="installCode" class="install-code-text selectable">读取中…</span>
+          <button id="copyBtn" class="btn-ghost" type="button">
+            <svg id="copyIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+            </svg>
+            <span id="copyLabel">复制</span>
+          </button>
+        </div>
+
+        <textarea
+          id="codeInput"
+          class="code-input"
+          rows="3"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="粘贴激活码（RPA1.xxx.xxx）"
+        ></textarea>
+
+        <div id="error" class="activation-error"></div>
+
+        <button id="submitBtn" class="btn-primary" type="button">激活</button>
+
+        <button id="quitBtn" class="activation-footer-link" type="button">退出</button>
+      </div>
+    </div>
+    <script type="module" src="/src/activation.js"></script>
+  </body>
+</html>

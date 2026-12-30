@@ -1,0 +1,9 @@
+import { createApp } from 'vue'
+import naive from 'naive-ui'
+import App from './App.vue'
+import './styles.css'
+import { initEvents } from './bridge'
+
+initEvents()
+
+createApp(App).use(naive).mount('#app')
