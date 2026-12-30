@@ -225,7 +225,7 @@ export function ellipsisTip(text, options = {}) {
 }
 
 // 可点击链接按钮：单行省略 + 悬停显示完整内容
-export function ellipsisLinkButton(text, tooltip, onClick) {
+export function ellipsisLinkButton(text, tooltip, onClick, cls = '') {
   const display = text === null || text === undefined || text === '' ? '—' : String(text)
   const full = tooltip === null || tooltip === undefined || tooltip === '' ? display : String(tooltip)
   return h(
@@ -235,7 +235,7 @@ export function ellipsisLinkButton(text, tooltip, onClick) {
       trigger: () =>
         h(
           NButton,
-          { text: true, type: 'primary', size: 'small', class: 'cell-link-btn', onClick },
+          { text: true, type: 'primary', size: 'small', class: ['cell-link-btn', cls], onClick },
           { default: () => display }
         ),
       default: () => h('div', { class: 'cell-tooltip' }, full)

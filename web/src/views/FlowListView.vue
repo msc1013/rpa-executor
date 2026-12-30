@@ -112,6 +112,11 @@ function goRuns(row) {
   store.navigate('runs', { flowId: row.id, flowName: row.name })
 }
 
+function goRunDetail(run) {
+  if (!run || !run.id) return
+  store.navigate('run-detail', { runId: run.id })
+}
+
 const statusOptions = [
   { label: '全部状态', value: 'all' },
   { label: '已启用', value: 'enabled' },
@@ -157,15 +162,6 @@ const baseColumns = [
       ])
   },
   {
-    title: '参数数',
-    key: 'param_count',
-    width: 54,
-    minWidth: 50,
-    align: 'center',
-    resizable: true,
-    render: (row) => row.param_count ?? (row.args_schema || []).length
-  },
-  {
     title: '录屏',
     key: 'record_video',
     width: 44,
@@ -188,10 +184,26 @@ const baseColumns = [
     render: (row) => {
       const lr = row.last_run
       if (!lr) return h('span', { class: 'muted' }, '—')
-      return h('div', { class: 'last-run-cell' }, [
-        h(StatusTag, { status: lr.status }),
-        h('span', { class: 'muted last-run-time' }, formatDateTime(lr.start_time || lr.created_at))
-      ])
+      return h(
+        'div',
+        {
+          class: 'last-run-cell clickable',
+          role: 'button',
+          tabindex: 0,
+          title: '查看执行详情',
+          onClick: () => goRunDetail(lr),
+          onKeydown: (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              goRunDetail(lr)
+            }
+          }
+        },
+        [
+          h(StatusTag, { status: lr.status }),
+          h('span', { class: 'muted last-run-time' }, formatDateTime(lr.start_time || lr.created_at))
+        ]
+      )
     }
   },
   {
@@ -216,8 +228,8 @@ const baseColumns = [
   {
     title: '任务数',
     key: 'run_count',
-    width: 52,
-    minWidth: 48,
+    width: 58,
+    minWidth: 52,
     align: 'center',
     resizable: true,
     render: (row) =>
@@ -229,7 +241,7 @@ const baseColumns = [
           size: 'small',
           onClick: () => goRuns(row)
         },
-        { default: () => `${row.run_count ?? 0}` }
+        { default: () => `${row.run_count ?? 0} 个` }
       )
   },
   {
@@ -289,7 +301,7 @@ const {
   reset: resetColumnWidths,
   onColumnResize,
   tableKey
-} = useAdaptiveColumns('rpa-flow-list-col-widths-adaptive-v1', baseColumns)
+} = useAdaptiveColumns('rpa-flow-list-col-widths-adaptive-v2', baseColumns)
 
 async function load() {
   loading.value = true
@@ -525,6 +537,25 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+:deep(.last-run-cell.clickable) {
+  cursor: pointer;
+  border-radius: 6px;
+  margin: -2px -4px;
+  padding: 2px 4px;
+  transition: background 0.15s;
+}
+:deep(.last-run-cell.clickable:hover),
+:deep(.last-run-cell.clickable:focus-visible) {
+  background: var(--primary-soft);
+  outline: none;
+}
+:deep(.last-run-cell.clickable:hover .last-run-time),
+:deep(.last-run-cell.clickable:focus-visible .last-run-time) {
+  color: var(--primary);
+  text-decoration: underline;
 }
 :deep(.last-run-time) {
   font-size: 12px;

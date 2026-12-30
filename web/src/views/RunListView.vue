@@ -116,63 +116,82 @@ function fmtDate(ts) {
 
 const baseColumns = [
   {
-    title: '流程名称',
-    key: 'flow_name',
-    width: 170,
-    minWidth: 170,
-    maxWidth: 560,
-    flexWeight: 0.5,
-    resizable: true,
-    render: (row) =>
-      row.flow_name
-        ? ellipsisLinkButton(row.flow_name, row.flow_name, () => goFlow(row))
-        : h('span', { class: 'muted' }, '—')
-  },
-  {
-    title: '定时计划',
-    key: 'schedule_name',
-    width: 170,
-    minWidth: 170,
-    maxWidth: 560,
-    flexWeight: 0.5,
+    title: '流程 / 定时计划',
+    key: 'identity',
+    width: 210,
+    minWidth: 210,
+    maxWidth: 620,
+    flexWeight: 0.62,
     resizable: true,
     render: (row) => {
+      const flowNode = row.flow_name
+        ? ellipsisLinkButton(row.flow_name, row.flow_name, () => goFlow(row), 'run-flow-link')
+        : h('span', { class: 'muted' }, '—')
+      let scheduleNode
       if (row.schedule_id && row.schedule_name) {
-        return ellipsisLinkButton(row.schedule_name, row.schedule_name, () => goSchedule(row))
+        scheduleNode = ellipsisLinkButton(row.schedule_name, row.schedule_name, () => goSchedule(row), 'run-schedule-link')
+      } else if (row.schedule_id) {
+        scheduleNode = h('span', { class: 'muted' }, '定时计划已删除')
+      } else {
+        scheduleNode = h('span', { class: 'muted' }, '—')
       }
-      if (row.schedule_id) return h('span', { class: 'muted' }, '定时计划已删除')
-      return h('span', { class: 'muted' }, '—')
+      return h('div', { class: 'run-identity-cell' }, [
+        h('div', { class: 'identity-line' }, [flowNode]),
+        h('div', { class: 'identity-line' }, [scheduleNode])
+      ])
     }
   },
   {
-    title: '触发方式',
-    key: 'trigger_type',
-    width: 84,
-    minWidth: 72,
+    title: '执行时间',
+    key: 'run_time',
+    width: 200,
+    minWidth: 200,
+    maxWidth: 300,
+    flexWeight: 0.38,
     resizable: true,
-    render: (row) => TRIGGER_TYPE[row.trigger_type] || row.trigger_type || '—'
+    render: (row) => {
+      const startText = row.start_time || row.created_at ? formatDateTime(row.start_time || row.created_at) : '—'
+      let endText = '—'
+      let endCls = 'muted'
+      if (row.end_time) {
+        endText = formatDateTime(row.end_time)
+        endCls = ''
+      } else if (row.status === 'running') {
+        endText = '进行中'
+        endCls = 'ongoing'
+      }
+      const timeLine = (label, value, cls = '') =>
+        h('div', { class: 'time-line' }, [
+          h('span', { class: 'time-label' }, label),
+          h('span', { class: ['mono', 'time-value', cls] }, value)
+        ])
+      return h('div', { class: 'run-time-cell' }, [timeLine('开始', startText), timeLine('结束', endText, endCls)])
+    }
   },
   {
-    title: '开始时间',
-    key: 'start_time',
-    width: 162,
-    minWidth: 146,
+    title: '触发 / 耗时',
+    key: 'trigger_duration',
+    width: 116,
+    minWidth: 104,
     resizable: true,
-    render: (row) => h('span', { class: 'mono cell-time' }, formatDateTime(row.start_time || row.created_at))
-  },
-  {
-    title: '耗时',
-    key: 'duration_ms',
-    width: 72,
-    minWidth: 64,
-    resizable: true,
-    render: (row) => formatDuration(row.duration_ms)
+    render: (row) =>
+      h('div', { class: 'run-meta-cell' }, [
+        h('div', { class: 'meta-line' }, [
+          h('span', { class: 'meta-label' }, '触发'),
+          h('span', { class: 'meta-value' }, TRIGGER_TYPE[row.trigger_type] || row.trigger_type || '—')
+        ]),
+        h('div', { class: 'meta-line' }, [
+          h('span', { class: 'meta-label' }, '耗时'),
+          h('span', { class: 'meta-value' }, formatDuration(row.duration_ms))
+        ])
+      ])
   },
   {
     title: '状态',
     key: 'status',
-    width: 84,
-    minWidth: 76,
+    width: 88,
+    minWidth: 78,
+    align: 'center',
     resizable: true,
     render: (row) => h(StatusTag, { status: row.status })
   },
@@ -211,7 +230,7 @@ const {
   reset: resetColumnWidths,
   onColumnResize,
   tableKey
-} = useAdaptiveColumns('rpa-run-list-col-widths-adaptive-v1', baseColumns)
+} = useAdaptiveColumns('rpa-run-list-col-widths-adaptive-v2', baseColumns)
 
 async function loadFlows() {
   try {
@@ -419,9 +438,69 @@ onBeforeUnmount(() => {
   color: var(--text-3);
   font-size: 12px;
 }
-:deep(.cell-time) {
+:deep(.run-identity-cell) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 0;
+}
+:deep(.identity-line) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+:deep(.identity-line .n-button) {
+  min-width: 0;
+  max-width: 100%;
+}
+:deep(.run-flow-link) {
+  font-size: 13px;
+  font-weight: 600;
+  height: 20px;
+  line-height: 20px;
+}
+:deep(.run-schedule-link) {
+  font-size: 12px;
+  font-weight: 400;
+  height: 18px;
+  line-height: 18px;
+}
+:deep(.run-time-cell),
+:deep(.run-meta-cell) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 0;
+}
+:deep(.time-line),
+:deep(.meta-line) {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+:deep(.time-label),
+:deep(.meta-label) {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--text-3);
+}
+:deep(.time-value),
+:deep(.meta-value) {
   font-size: 12px;
   color: var(--text-2);
-  white-space: nowrap;
+}
+:deep(.time-value.muted) {
+  color: var(--text-3);
+}
+:deep(.time-value.ongoing) {
+  color: var(--primary);
 }
 </style>
