@@ -370,6 +370,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 4px 0 10px;
 }
 .log-toolbar-left {
@@ -380,7 +382,7 @@ onBeforeUnmount(() => {
   color: var(--text-2);
 }
 .log-console {
-  height: 420px;
+  height: clamp(280px, 48vh, 480px);
   background: #0e1117;
   color: #d7e0ea;
   border-radius: 8px;
@@ -417,7 +419,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 .video-path {
   overflow: hidden;
@@ -431,6 +434,16 @@ onBeforeUnmount(() => {
 @media (max-width: 1280px) {
   .info-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .info-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

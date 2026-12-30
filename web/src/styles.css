@@ -204,14 +204,14 @@ textarea,
   gap: 16px;
   width: 100%;
   min-width: 0;
-  max-width: 1440px;
 }
 
 .page-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px 16px;
 }
 
 .page-title {
@@ -297,10 +297,14 @@ textarea,
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
 }
 
 .activation-card {
   width: 460px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   background: #fff;
   border-radius: 14px;
   padding: 30px 32px 22px;
@@ -405,7 +409,7 @@ textarea,
 /* 设置页 */
 .settings-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -413,7 +417,8 @@ textarea,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--divider);
 }
@@ -438,6 +443,10 @@ textarea,
   min-width: 130px;
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
 }
 
 .mono {
@@ -489,4 +498,29 @@ textarea,
 
 .n-data-table .n-data-table-th {
   white-space: nowrap;
+}
+
+/* 响应式布局：窄窗口下自动收缩留白、设置页变单列 */
+@media (max-width: 1280px) {
+  .main {
+    padding: 18px 16px 24px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .main {
+    padding: 14px 14px 20px;
+  }
+  .card {
+    padding: 14px;
+  }
+  .page-title {
+    font-size: 18px;
+  }
 }

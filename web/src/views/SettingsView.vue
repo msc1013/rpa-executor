@@ -291,4 +291,9 @@ async function copyInstallCode() {
   min-width: 220px;
   gap: 8px;
 }
+@media (max-width: 1280px) {
+  .demo-actions {
+    min-width: 0;
+  }
+}
 </style>

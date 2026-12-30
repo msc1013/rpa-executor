@@ -533,11 +533,13 @@ onMounted(async () => {
 }
 .params-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .params-hint {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -592,5 +594,26 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+@media (max-width: 1000px) {
+  .form-row {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .form-label {
+    flex: 0 0 96px;
+  }
+  .form-row > .n-input,
+  .form-row > .n-input-number,
+  .form-row > .input-with-btn {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+  .form-row.two-col {
+    gap: 12px 20px;
+  }
+  .input-with-btn {
+    flex-wrap: wrap;
+  }
 }
 </style>

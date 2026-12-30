@@ -9,23 +9,23 @@
 
     <div class="card filter-card">
       <div class="filter-row">
-        <n-select v-model:value="filters.flow_id" :options="flowOptions" placeholder="全部流程" clearable filterable style="width: 190px" />
+        <n-select v-model:value="filters.flow_id" :options="flowOptions" placeholder="全部流程" clearable filterable class="filter-select filter-flow" />
         <n-select
           v-model:value="filters.schedule_id"
           :options="scheduleOptions"
           placeholder="全部定时计划"
           clearable
           filterable
-          style="width: 220px"
+          class="filter-select filter-schedule"
         />
-        <n-select v-model:value="filters.status" :options="statusOptions" placeholder="全部状态" clearable style="width: 140px" />
-        <n-select v-model:value="filters.trigger_type" :options="triggerOptions" placeholder="全部触发方式" clearable style="width: 140px" />
+        <n-select v-model:value="filters.status" :options="statusOptions" placeholder="全部状态" clearable class="filter-select filter-status" />
+        <n-select v-model:value="filters.trigger_type" :options="triggerOptions" placeholder="全部触发方式" clearable class="filter-select filter-trigger" />
         <n-date-picker
           v-model:value="filters.dateRange"
           type="daterange"
           clearable
           size="medium"
-          style="width: 260px"
+          class="filter-date"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
         />
@@ -37,18 +37,24 @@
     </div>
 
     <div class="card">
+      <div v-if="isCustomWidth" class="table-bar">
+        <n-button size="small" @click="resetColumnWidths">恢复默认列宽</n-button>
+      </div>
+      <div ref="tableWrapRef" class="table-wrap">
       <n-data-table
+        :key="tableKey"
         :columns="columns"
         :data="runs"
         :loading="loading"
         :row-key="(row) => row.id"
         :pagination="false"
         :bordered="false"
-        :scroll-x="960"
+        :scroll-x="scrollX"
         table-layout="fixed"
         size="small"
         @unstable-column-resize="onColumnResize"
       />
+      </div>
       <div class="pager">
         <span class="total-text">共 {{ total }} 条</span>
         <n-pagination
@@ -72,7 +78,7 @@ import StatusTag from '../components/StatusTag.vue'
 import { apiCall, onEvent } from '../bridge'
 import { store } from '../store'
 import { RUN_STATUS, TRIGGER_TYPE, formatDateTime, formatDuration } from '../labels'
-import { ellipsisLinkButton, useColumnWidths } from '../table'
+import { ellipsisLinkButton, useAdaptiveColumns } from '../table'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -108,14 +114,14 @@ function fmtDate(ts) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-const resizeStore = useColumnWidths('rpa-run-list-col-widths')
-
 const baseColumns = [
   {
     title: '流程名称',
     key: 'flow_name',
-    width: 180,
-    minWidth: 180,
+    width: 170,
+    minWidth: 170,
+    maxWidth: 560,
+    flexWeight: 0.5,
     resizable: true,
     render: (row) =>
       row.flow_name
@@ -125,8 +131,10 @@ const baseColumns = [
   {
     title: '定时计划',
     key: 'schedule_name',
-    width: 180,
-    minWidth: 180,
+    width: 170,
+    minWidth: 170,
+    maxWidth: 560,
+    flexWeight: 0.5,
     resizable: true,
     render: (row) => {
       if (row.schedule_id && row.schedule_name) {
@@ -155,23 +163,15 @@ const baseColumns = [
   {
     title: '耗时',
     key: 'duration_ms',
-    width: 76,
+    width: 72,
     minWidth: 64,
     resizable: true,
     render: (row) => formatDuration(row.duration_ms)
   },
   {
-    title: '退出码',
-    key: 'exit_code',
-    width: 68,
-    minWidth: 56,
-    resizable: true,
-    render: (row) => (row.exit_code === null || row.exit_code === undefined ? '—' : row.exit_code)
-  },
-  {
     title: '状态',
     key: 'status',
-    width: 88,
+    width: 84,
     minWidth: 76,
     resizable: true,
     render: (row) => h(StatusTag, { status: row.status })
@@ -179,7 +179,7 @@ const baseColumns = [
   {
     title: '操作',
     key: 'actions',
-    width: 120,
+    width: 112,
     minWidth: 104,
     resizable: true,
     render: (row) =>
@@ -203,8 +203,15 @@ const baseColumns = [
   }
 ]
 
-const columns = computed(() => resizeStore.apply(baseColumns))
-const onColumnResize = resizeStore.onColumnResize
+const {
+  containerRef: tableWrapRef,
+  columns,
+  scrollX,
+  custom: isCustomWidth,
+  reset: resetColumnWidths,
+  onColumnResize,
+  tableKey
+} = useAdaptiveColumns('rpa-run-list-col-widths-adaptive-v1', baseColumns)
 
 async function loadFlows() {
   try {
@@ -346,12 +353,48 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+}
+.filter-select {
+  flex: 0 1 122px;
+  min-width: 108px;
+}
+.filter-flow {
+  flex: 0 1 170px;
+}
+.filter-schedule {
+  flex: 1 1 180px;
+  max-width: 260px;
+}
+.filter-trigger {
+  flex: 0 1 122px;
+}
+.filter-date {
+  flex: 0 1 240px;
+  width: 240px;
+  min-width: 220px;
 }
 .filter-actions {
   display: flex;
   gap: 8px;
   margin-left: auto;
+}
+.table-wrap {
+  width: 100%;
+  min-width: 0;
+}
+.table-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+@media (max-width: 1280px) {
+  .filter-schedule {
+    max-width: none;
+  }
+  .filter-actions {
+    margin-left: 0;
+  }
 }
 .pager {
   display: flex;

@@ -15,7 +15,7 @@
 
     <div class="card">
       <div class="toolbar schedule-toolbar">
-        <n-input v-model:value="keyword" placeholder="搜索计划名 / 流程 / 规则" clearable style="width: 250px">
+        <n-input v-model:value="keyword" placeholder="搜索计划名 / 流程 / 规则" clearable class="filter-search">
           <template #prefix><Search :size="15" /></template>
         </n-input>
         <n-select
@@ -24,7 +24,7 @@
           placeholder="全部流程"
           clearable
           filterable
-          style="width: 220px"
+          class="filter-flow"
         />
         <n-tag v-if="focusScheduleId" type="info" closable :bordered="false" @close="clearScheduleFocus">
           仅显示计划：{{ focusScheduleName || '#' + focusScheduleId }}
@@ -34,7 +34,9 @@
           <template #icon><RefreshCw :size="15" /></template>
           刷新
         </n-button>
+        <n-button v-if="isCustomWidth" size="small" @click="resetColumnWidths">恢复默认列宽</n-button>
       </div>
+      <div ref="tableWrapRef" class="table-wrap">
       <div v-if="!loading && schedules.length === 0" class="empty-block">
         <div class="placeholder-icon">
           <Clock :size="26" :stroke-width="1.8" />
@@ -48,22 +50,24 @@
       </div>
       <n-data-table
         v-else
+        :key="tableKey"
         :columns="columns"
         :data="filteredSchedules"
         :loading="loading"
         :row-key="(row) => row.id"
         :bordered="false"
-        :scroll-x="1042"
+        :scroll-x="scrollX"
         table-layout="fixed"
         size="small"
         @unstable-column-resize="onColumnResize"
       />
+      </div>
     </div>
 
     <n-modal
       v-model:show="modal.show"
       preset="card"
-      style="width: 640px"
+      style="width: min(640px, calc(100vw - 32px))"
       :title="modal.editing ? '编辑定时计划' : '新增定时计划'"
       :mask-closable="false"
     >
@@ -231,7 +235,7 @@ import ArgsForm from '../components/ArgsForm.vue'
 import { apiCall, onEvent } from '../bridge'
 import { store } from '../store'
 import { formatDateTime } from '../labels'
-import { ellipsisLinkButton, ellipsisTip, useColumnWidths } from '../table'
+import { ellipsisLinkButton, ellipsisTip, useAdaptiveColumns } from '../table'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -406,14 +410,14 @@ function buildRule() {
   return { expr: (form.cronExpr || '').trim() }
 }
 
-const resizeStore = useColumnWidths('rpa-schedule-list-col-widths-v2')
-
 const baseColumns = [
   {
     title: '计划名 / 规则',
     key: 'plan',
-    width: 400,
+    width: 280,
     minWidth: 280,
+    maxWidth: 680,
+    flexWeight: 0.5,
     resizable: true,
     render: (row) =>
       h('div', { class: 'plan-cell' }, [
@@ -424,8 +428,10 @@ const baseColumns = [
   {
     title: '流程 / 任务数',
     key: 'flow',
-    width: 200,
+    width: 170,
     minWidth: 170,
+    maxWidth: 320,
+    flexWeight: 0.22,
     resizable: true,
     render: (row) =>
       h('div', { class: 'plan-flow-cell' }, [
@@ -442,8 +448,10 @@ const baseColumns = [
   {
     title: '运行时间',
     key: 'time',
-    width: 200,
-    minWidth: 184,
+    width: 190,
+    minWidth: 190,
+    maxWidth: 280,
+    flexWeight: 0.28,
     resizable: true,
     render: (row) => {
       const enabled = !!row.enabled
@@ -504,8 +512,15 @@ const baseColumns = [
   }
 ]
 
-const columns = computed(() => resizeStore.apply(baseColumns))
-const onColumnResize = resizeStore.onColumnResize
+const {
+  containerRef: tableWrapRef,
+  columns,
+  scrollX,
+  custom: isCustomWidth,
+  reset: resetColumnWidths,
+  onColumnResize,
+  tableKey
+} = useAdaptiveColumns('rpa-schedule-list-col-widths-adaptive-v1', baseColumns)
 
 async function load() {
   loading.value = true
@@ -728,6 +743,25 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 14px;
+}
+.table-wrap {
+  width: 100%;
+  min-width: 0;
+}
+.filter-search {
+  width: 250px;
+  flex: 1 1 190px;
+  max-width: 320px;
+  min-width: 160px;
+}
+.filter-flow {
+  width: 220px;
+  flex: 0 1 220px;
+}
+@media (max-width: 1050px) {
+  .filter-search {
+    max-width: none;
+  }
 }
 :deep(.link-btn) {
   padding: 0;

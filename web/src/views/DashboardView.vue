@@ -204,6 +204,7 @@ let rankChart = null
 let clockTimer = null
 let refreshTimer = null
 let debounceTimer = null
+let chartObserver = null
 const unsubs = []
 
 const rateText = computed(() =>
@@ -517,6 +518,11 @@ function handleResize() {
 onMounted(async () => {
   await load()
   window.addEventListener('resize', handleResize)
+  if (typeof ResizeObserver !== 'undefined') {
+    chartObserver = new ResizeObserver(() => handleResize())
+    if (trendEl.value) chartObserver.observe(trendEl.value)
+    if (rankEl.value) chartObserver.observe(rankEl.value)
+  }
   clockTimer = setInterval(() => (nowMs.value = Date.now()), 1000)
   refreshTimer = setInterval(() => {
     if (!document.hidden) load()
@@ -527,6 +533,10 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
+  if (chartObserver) {
+    chartObserver.disconnect()
+    chartObserver = null
+  }
   clearInterval(clockTimer)
   clearInterval(refreshTimer)
   clearTimeout(debounceTimer)
@@ -806,6 +816,8 @@ onBeforeUnmount(() => {
   .kpi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+@media (max-width: 1180px) {
   .charts-row,
   .lists-row {
     grid-template-columns: 1fr;
@@ -815,7 +827,13 @@ onBeforeUnmount(() => {
   .page-header {
     flex-wrap: wrap;
   }
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .chart-box {
+    height: 230px;
+  }
+  .rank-wrap {
     height: 230px;
   }
 }

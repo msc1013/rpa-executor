@@ -2,7 +2,7 @@
   <n-modal
     :show="show"
     preset="card"
-    style="width: 580px"
+    style="width: min(580px, calc(100vw - 32px))"
     :title="`立即执行 · ${flow?.name || ''}`"
     :mask-closable="false"
     @update:show="(v) => emit('update:show', v)"

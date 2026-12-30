@@ -19,11 +19,11 @@
           v-model:value="keyword"
           placeholder="搜索流程名称或说明"
           clearable
-          style="width: 260px"
+          class="filter-search"
         >
           <template #prefix><Search :size="15" /></template>
         </n-input>
-        <n-select v-model:value="statusFilter" :options="statusOptions" style="width: 140px" />
+        <n-select v-model:value="statusFilter" :options="statusOptions" class="filter-status" />
         <n-tag v-if="focusFlowId" type="info" closable :bordered="false" @close="clearFocusFlow">
           仅显示流程：{{ focusFlowName || '#' + focusFlowId }}
         </n-tag>
@@ -31,8 +31,10 @@
           <template #icon><RefreshCw :size="15" /></template>
           刷新
         </n-button>
+        <n-button v-if="isCustomWidth" size="small" @click="resetColumnWidths">恢复默认列宽</n-button>
       </div>
 
+      <div ref="tableWrapRef" class="table-wrap">
       <div v-if="!loading && flows.length === 0" class="empty-block">
         <div class="placeholder-icon">
           <List :size="26" :stroke-width="1.8" />
@@ -47,16 +49,18 @@
 
       <n-data-table
         v-else
+        :key="tableKey"
         :columns="columns"
         :data="tableFlows"
         :loading="loading"
         :row-key="(row) => row.id"
         :bordered="false"
-        :scroll-x="1040"
+        :scroll-x="scrollX"
         table-layout="fixed"
         size="small"
         @unstable-column-resize="onColumnResize"
       />
+      </div>
     </div>
 
     <RunNowModal v-model:show="runModal.show" :flow="runModal.flow" @started="onRunStarted" />
@@ -78,7 +82,7 @@ import StatusTag from '../components/StatusTag.vue'
 import { apiCall, onEvent } from '../bridge'
 import { store } from '../store'
 import { formatDateTime } from '../labels'
-import { ellipsisTip, useColumnWidths } from '../table'
+import { ellipsisTip, useAdaptiveColumns } from '../table'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -123,14 +127,14 @@ const baseName = (p) => {
   return parts[parts.length - 1] || p
 }
 
-const resizeStore = useColumnWidths('rpa-flow-list-col-widths')
-
 const baseColumns = [
   {
     title: '流程名称',
     key: 'name',
-    width: 200,
-    minWidth: 200,
+    width: 165,
+    minWidth: 165,
+    maxWidth: 520,
+    flexWeight: 0.7,
     resizable: true,
     render: (row) =>
       h('div', { class: 'flow-name-cell' }, [
@@ -141,8 +145,10 @@ const baseColumns = [
   {
     title: 'Python / 脚本',
     key: 'script',
-    width: 145,
-    minWidth: 120,
+    width: 114,
+    minWidth: 114,
+    maxWidth: 220,
+    flexWeight: 0.3,
     resizable: true,
     render: (row) =>
       h('div', { class: 'flow-script-cell' }, [
@@ -153,8 +159,8 @@ const baseColumns = [
   {
     title: '参数数',
     key: 'param_count',
-    width: 60,
-    minWidth: 52,
+    width: 54,
+    minWidth: 50,
     align: 'center',
     resizable: true,
     render: (row) => row.param_count ?? (row.args_schema || []).length
@@ -162,8 +168,8 @@ const baseColumns = [
   {
     title: '录屏',
     key: 'record_video',
-    width: 52,
-    minWidth: 44,
+    width: 44,
+    minWidth: 42,
     align: 'center',
     resizable: true,
     render: (row) =>
@@ -176,8 +182,8 @@ const baseColumns = [
   {
     title: '最近执行',
     key: 'last_run',
-    width: 166,
-    minWidth: 150,
+    width: 134,
+    minWidth: 126,
     resizable: true,
     render: (row) => {
       const lr = row.last_run
@@ -191,8 +197,8 @@ const baseColumns = [
   {
     title: '定时计划',
     key: 'schedule_count',
-    width: 72,
-    minWidth: 62,
+    width: 64,
+    minWidth: 60,
     align: 'center',
     resizable: true,
     render: (row) =>
@@ -210,8 +216,8 @@ const baseColumns = [
   {
     title: '任务数',
     key: 'run_count',
-    width: 60,
-    minWidth: 52,
+    width: 52,
+    minWidth: 48,
     align: 'center',
     resizable: true,
     render: (row) =>
@@ -229,8 +235,8 @@ const baseColumns = [
   {
     title: '启用',
     key: 'enabled',
-    width: 52,
-    minWidth: 44,
+    width: 44,
+    minWidth: 42,
     align: 'center',
     resizable: true,
     render: (row) =>
@@ -244,8 +250,8 @@ const baseColumns = [
   {
     title: '操作',
     key: 'actions',
-    width: 232,
-    minWidth: 210,
+    width: 188,
+    minWidth: 180,
     resizable: true,
     render: (row) =>
       h(NSpace, { size: 8, wrap: false }, {
@@ -275,8 +281,15 @@ const baseColumns = [
   }
 ]
 
-const columns = computed(() => resizeStore.apply(baseColumns))
-const onColumnResize = resizeStore.onColumnResize
+const {
+  containerRef: tableWrapRef,
+  columns,
+  scrollX,
+  custom: isCustomWidth,
+  reset: resetColumnWidths,
+  onColumnResize,
+  tableKey
+} = useAdaptiveColumns('rpa-flow-list-col-widths-adaptive-v1', baseColumns)
 
 async function load() {
   loading.value = true
@@ -433,8 +446,28 @@ onBeforeUnmount(() => {
 .toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 14px;
+}
+.table-wrap {
+  width: 100%;
+  min-width: 0;
+}
+.filter-search {
+  width: 260px;
+  flex: 1 1 200px;
+  max-width: 320px;
+  min-width: 170px;
+}
+.filter-status {
+  width: 140px;
+  flex: 0 1 140px;
+}
+@media (max-width: 1280px) {
+  .filter-search {
+    max-width: none;
+  }
 }
 .empty-block {
   display: flex;
