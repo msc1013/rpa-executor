@@ -53,7 +53,7 @@
         :loading="loading"
         :row-key="(row) => row.id"
         :bordered="false"
-        :scroll-x="1040"
+        :scroll-x="1042"
         table-layout="fixed"
         size="small"
         @unstable-column-resize="onColumnResize"
@@ -406,77 +406,67 @@ function buildRule() {
   return { expr: (form.cronExpr || '').trim() }
 }
 
-const resizeStore = useColumnWidths('rpa-schedule-list-col-widths')
+const resizeStore = useColumnWidths('rpa-schedule-list-col-widths-v2')
 
 const baseColumns = [
   {
-    title: '计划名',
-    key: 'name',
-    width: 172,
-    minWidth: 140,
-    resizable: true,
-    render: (row) => ellipsisTip(row.name || '—', { cls: 'plan-name' })
-  },
-  {
-    title: '流程',
-    key: 'flow_name',
-    width: 150,
-    minWidth: 126,
+    title: '计划名 / 规则',
+    key: 'plan',
+    width: 400,
+    minWidth: 280,
     resizable: true,
     render: (row) =>
-      row.flow_name
-        ? ellipsisLinkButton(row.flow_name, row.flow_name, () => goFlow(row))
-        : h('span', { class: 'muted' }, '—')
+      h('div', { class: 'plan-cell' }, [
+        ellipsisTip(row.name || '—', { cls: 'plan-name' }),
+        row.rule_text ? ellipsisTip(row.rule_text, { cls: 'plan-rule' }) : null
+      ])
   },
   {
-    title: '任务数',
-    key: 'run_count',
-    width: 58,
-    minWidth: 52,
-    align: 'center',
+    title: '流程 / 任务数',
+    key: 'flow',
+    width: 200,
+    minWidth: 170,
     resizable: true,
     render: (row) =>
-      h(
-        NButton,
-        { text: true, type: 'primary', size: 'small', onClick: () => goRuns(row) },
-        { default: () => `${row.run_count ?? 0}` }
-      )
+      h('div', { class: 'plan-flow-cell' }, [
+        row.flow_name
+          ? ellipsisLinkButton(row.flow_name, row.flow_name, () => goFlow(row))
+          : h('span', { class: 'muted' }, '—'),
+        h(
+          NButton,
+          { text: true, type: 'primary', size: 'small', class: 'task-link', onClick: () => goRuns(row) },
+          { default: () => `${row.run_count ?? 0} 条执行记录` }
+        )
+      ])
   },
   {
-    title: '规则',
-    key: 'rule_text',
-    width: 136,
-    minWidth: 122,
+    title: '运行时间',
+    key: 'time',
+    width: 200,
+    minWidth: 184,
     resizable: true,
-    render: (row) => ellipsisTip(row.rule_text || '—')
-  },
-  {
-    title: '下次运行时间',
-    key: 'next_run_time',
-    width: 152,
-    minWidth: 138,
-    resizable: true,
-    render: (row) =>
-      row.enabled && row.next_run_time
-        ? h('span', { class: 'mono next-time' }, row.next_run_time)
-        : h('span', { class: 'muted' }, row.enabled ? '—' : '已停用')
-  },
-  {
-    title: '上次触发',
-    key: 'last_run_at',
-    width: 152,
-    minWidth: 138,
-    resizable: true,
-    render: (row) =>
-      row.last_run_at
-        ? h('span', { class: 'mono last-time' }, formatDateTime(row.last_run_at))
-        : h('span', { class: 'muted' }, '从未触发')
+    render: (row) => {
+      const enabled = !!row.enabled
+      const nextLabel = enabled ? '下次' : '状态'
+      const nextValue = enabled ? (row.next_run_time || '—') : '已停用'
+      const lastValue = row.last_run_at ? formatDateTime(row.last_run_at) : '从未触发'
+      return h('div', { class: 'schedule-time-cell' }, [
+        h('div', { class: 'time-line' }, [
+          h('span', { class: 'time-label' }, nextLabel),
+          h('span', { class: ['mono time-value', enabled ? '' : 'muted'] }, nextValue)
+        ]),
+        h('div', { class: 'time-line' }, [
+          h('span', { class: 'time-label' }, '上次'),
+          h('span', { class: ['mono time-value', row.last_run_at ? '' : 'muted'] }, lastValue)
+        ])
+      ])
+    }
   },
   {
     title: '启用',
     key: 'enabled',
-    width: 42,
-    minWidth: 38,
+    width: 64,
+    minWidth: 56,
     align: 'center',
     resizable: true,
     render: (row) =>
@@ -763,15 +753,58 @@ onBeforeUnmount(() => {
   margin: 0 0 10px;
   font-size: 12px;
 }
+:deep(.plan-cell) {
+  padding: 2px 0;
+  min-width: 0;
+  max-width: 100%;
+}
 :deep(.plan-name) {
+  font-size: 13px;
   font-weight: 600;
   color: var(--text);
+  line-height: 20px;
 }
-:deep(.next-time),
-:deep(.last-time) {
+:deep(.plan-rule) {
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 18px;
+}
+:deep(.plan-flow-cell) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+:deep(.task-link) {
+  height: 18px;
+  line-height: 18px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+}
+:deep(.schedule-time-cell) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+}
+:deep(.time-line) {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+:deep(.time-label) {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--text-3);
+}
+:deep(.time-value) {
   font-size: 12px;
   color: var(--text-2);
-  white-space: nowrap;
 }
 :deep(.muted) {
   color: var(--text-3);
