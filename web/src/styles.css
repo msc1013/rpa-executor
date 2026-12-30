@@ -453,3 +453,40 @@ textarea,
   padding: 4px 8px;
   margin-right: 6px;
 }
+
+/* 表格：长文本单行省略 + 悬停完整内容；列宽可拖拽 */
+.cell-ellipsis {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-tooltip {
+  max-width: 520px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.cell-link-btn {
+  padding: 0;
+  height: auto;
+  max-width: 100%;
+  justify-content: flex-start;
+  font-weight: 600;
+}
+
+.cell-link-btn .n-button__content {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.n-data-table .n-data-table-th {
+  white-space: nowrap;
+}

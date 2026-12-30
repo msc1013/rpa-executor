@@ -44,7 +44,10 @@
         :row-key="(row) => row.id"
         :pagination="false"
         :bordered="false"
+        :scroll-x="960"
+        table-layout="fixed"
         size="small"
+        @unstable-column-resize="onColumnResize"
       />
       <div class="pager">
         <span class="total-text">共 {{ total }} 条</span>
@@ -69,6 +72,7 @@ import StatusTag from '../components/StatusTag.vue'
 import { apiCall, onEvent } from '../bridge'
 import { store } from '../store'
 import { RUN_STATUS, TRIGGER_TYPE, formatDateTime, formatDuration } from '../labels'
+import { ellipsisLinkButton, useColumnWidths } from '../table'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -104,31 +108,29 @@ function fmtDate(ts) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-const columns = [
+const resizeStore = useColumnWidths('rpa-run-list-col-widths')
+
+const baseColumns = [
   {
     title: '流程名称',
     key: 'flow_name',
-    minWidth: 170,
+    width: 180,
+    minWidth: 180,
+    resizable: true,
     render: (row) =>
       row.flow_name
-        ? h(
-            NButton,
-            { text: true, type: 'primary', size: 'small', class: 'link-btn', onClick: () => goFlow(row) },
-            { default: () => row.flow_name }
-          )
-        : '—'
+        ? ellipsisLinkButton(row.flow_name, row.flow_name, () => goFlow(row))
+        : h('span', { class: 'muted' }, '—')
   },
   {
     title: '定时计划',
     key: 'schedule_name',
-    minWidth: 170,
+    width: 180,
+    minWidth: 180,
+    resizable: true,
     render: (row) => {
       if (row.schedule_id && row.schedule_name) {
-        return h(
-          NButton,
-          { text: true, type: 'primary', size: 'small', class: 'link-btn', onClick: () => goSchedule(row) },
-          { default: () => row.schedule_name }
-        )
+        return ellipsisLinkButton(row.schedule_name, row.schedule_name, () => goSchedule(row))
       }
       if (row.schedule_id) return h('span', { class: 'muted' }, '定时计划已删除')
       return h('span', { class: 'muted' }, '—')
@@ -137,39 +139,51 @@ const columns = [
   {
     title: '触发方式',
     key: 'trigger_type',
-    width: 100,
+    width: 84,
+    minWidth: 72,
+    resizable: true,
     render: (row) => TRIGGER_TYPE[row.trigger_type] || row.trigger_type || '—'
   },
   {
     title: '开始时间',
     key: 'start_time',
-    width: 168,
+    width: 162,
+    minWidth: 146,
+    resizable: true,
     render: (row) => h('span', { class: 'mono cell-time' }, formatDateTime(row.start_time || row.created_at))
   },
   {
     title: '耗时',
     key: 'duration_ms',
-    width: 92,
+    width: 76,
+    minWidth: 64,
+    resizable: true,
     render: (row) => formatDuration(row.duration_ms)
   },
   {
     title: '退出码',
     key: 'exit_code',
-    width: 80,
+    width: 68,
+    minWidth: 56,
+    resizable: true,
     render: (row) => (row.exit_code === null || row.exit_code === undefined ? '—' : row.exit_code)
   },
   {
     title: '状态',
     key: 'status',
-    width: 110,
+    width: 88,
+    minWidth: 76,
+    resizable: true,
     render: (row) => h(StatusTag, { status: row.status })
   },
   {
     title: '操作',
     key: 'actions',
-    width: 150,
+    width: 120,
+    minWidth: 104,
+    resizable: true,
     render: (row) =>
-      h(NSpace, { size: 12, wrap: false }, {
+      h(NSpace, { size: 8, wrap: false }, {
         default: () => {
           const btns = [
             h(NButton, { text: true, type: 'primary', size: 'small', onClick: () => goDetail(row) }, { default: () => '详情' })
@@ -188,6 +202,9 @@ const columns = [
       })
   }
 ]
+
+const columns = computed(() => resizeStore.apply(baseColumns))
+const onColumnResize = resizeStore.onColumnResize
 
 async function loadFlows() {
   try {
@@ -362,5 +379,6 @@ onBeforeUnmount(() => {
 :deep(.cell-time) {
   font-size: 12px;
   color: var(--text-2);
+  white-space: nowrap;
 }
 </style>

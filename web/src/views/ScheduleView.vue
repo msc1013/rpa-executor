@@ -53,7 +53,10 @@
         :loading="loading"
         :row-key="(row) => row.id"
         :bordered="false"
+        :scroll-x="1040"
+        table-layout="fixed"
         size="small"
+        @unstable-column-resize="onColumnResize"
       />
     </div>
 
@@ -228,6 +231,7 @@ import ArgsForm from '../components/ArgsForm.vue'
 import { apiCall, onEvent } from '../bridge'
 import { store } from '../store'
 import { formatDateTime } from '../labels'
+import { ellipsisLinkButton, ellipsisTip, useColumnWidths } from '../table'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -402,31 +406,35 @@ function buildRule() {
   return { expr: (form.cronExpr || '').trim() }
 }
 
-const columns = [
+const resizeStore = useColumnWidths('rpa-schedule-list-col-widths')
+
+const baseColumns = [
   {
     title: '计划名',
     key: 'name',
-    minWidth: 150,
-    render: (row) => h('div', { class: 'plan-name' }, row.name || '—')
+    width: 172,
+    minWidth: 140,
+    resizable: true,
+    render: (row) => ellipsisTip(row.name || '—', { cls: 'plan-name' })
   },
   {
     title: '流程',
     key: 'flow_name',
-    minWidth: 150,
+    width: 150,
+    minWidth: 126,
+    resizable: true,
     render: (row) =>
       row.flow_name
-        ? h(
-            NButton,
-            { text: true, type: 'primary', size: 'small', class: 'link-btn', onClick: () => goFlow(row) },
-            { default: () => row.flow_name }
-          )
-        : '—'
+        ? ellipsisLinkButton(row.flow_name, row.flow_name, () => goFlow(row))
+        : h('span', { class: 'muted' }, '—')
   },
   {
     title: '任务数',
     key: 'run_count',
-    width: 84,
+    width: 58,
+    minWidth: 52,
     align: 'center',
+    resizable: true,
     render: (row) =>
       h(
         NButton,
@@ -437,14 +445,40 @@ const columns = [
   {
     title: '规则',
     key: 'rule_text',
-    minWidth: 170,
-    render: (row) => row.rule_text || '—'
+    width: 136,
+    minWidth: 122,
+    resizable: true,
+    render: (row) => ellipsisTip(row.rule_text || '—')
+  },
+  {
+    title: '下次运行时间',
+    key: 'next_run_time',
+    width: 152,
+    minWidth: 138,
+    resizable: true,
+    render: (row) =>
+      row.enabled && row.next_run_time
+        ? h('span', { class: 'mono next-time' }, row.next_run_time)
+        : h('span', { class: 'muted' }, row.enabled ? '—' : '已停用')
+  },
+  {
+    title: '上次触发',
+    key: 'last_run_at',
+    width: 152,
+    minWidth: 138,
+    resizable: true,
+    render: (row) =>
+      row.last_run_at
+        ? h('span', { class: 'mono last-time' }, formatDateTime(row.last_run_at))
+        : h('span', { class: 'muted' }, '从未触发')
   },
   {
     title: '启用',
     key: 'enabled',
-    width: 70,
+    width: 42,
+    minWidth: 38,
     align: 'center',
+    resizable: true,
     render: (row) =>
       h(NSwitch, {
         value: row.enabled,
@@ -454,27 +488,13 @@ const columns = [
       })
   },
   {
-    title: '下次运行时间',
-    key: 'next_run_time',
-    width: 168,
-    render: (row) =>
-      row.enabled && row.next_run_time
-        ? h('span', { class: 'mono next-time' }, row.next_run_time)
-        : h('span', { class: 'muted' }, row.enabled ? '—' : '已停用')
-  },
-  {
-    title: '上次触发',
-    key: 'last_run_at',
-    width: 158,
-    render: (row) =>
-      row.last_run_at ? h('span', { class: 'mono last-time' }, formatDateTime(row.last_run_at)) : h('span', { class: 'muted' }, '从未触发')
-  },
-  {
     title: '操作',
     key: 'actions',
-    width: 200,
+    width: 178,
+    minWidth: 166,
+    resizable: true,
     render: (row) =>
-      h(NSpace, { size: 12, wrap: false }, {
+      h(NSpace, { size: 6, wrap: false }, {
         default: () => [
           h(
             NButton,
@@ -493,6 +513,9 @@ const columns = [
       })
   }
 ]
+
+const columns = computed(() => resizeStore.apply(baseColumns))
+const onColumnResize = resizeStore.onColumnResize
 
 async function load() {
   loading.value = true
@@ -748,6 +771,7 @@ onBeforeUnmount(() => {
 :deep(.last-time) {
   font-size: 12px;
   color: var(--text-2);
+  white-space: nowrap;
 }
 :deep(.muted) {
   color: var(--text-3);

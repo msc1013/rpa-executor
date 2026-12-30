@@ -52,7 +52,10 @@
         :loading="loading"
         :row-key="(row) => row.id"
         :bordered="false"
+        :scroll-x="1040"
+        table-layout="fixed"
         size="small"
+        @unstable-column-resize="onColumnResize"
       />
     </div>
 
@@ -75,6 +78,7 @@ import StatusTag from '../components/StatusTag.vue'
 import { apiCall, onEvent } from '../bridge'
 import { store } from '../store'
 import { formatDateTime } from '../labels'
+import { ellipsisTip, useColumnWidths } from '../table'
 
 const message = useMessage()
 const dialog = useDialog()
@@ -119,39 +123,49 @@ const baseName = (p) => {
   return parts[parts.length - 1] || p
 }
 
-const columns = [
+const resizeStore = useColumnWidths('rpa-flow-list-col-widths')
+
+const baseColumns = [
   {
     title: '流程名称',
     key: 'name',
-    minWidth: 210,
+    width: 200,
+    minWidth: 200,
+    resizable: true,
     render: (row) =>
       h('div', { class: 'flow-name-cell' }, [
-        h('div', { class: 'flow-name' }, row.name),
-        row.description ? h('div', { class: 'flow-desc' }, row.description) : null
+        ellipsisTip(row.name || '—', { cls: 'flow-name' }),
+        row.description ? ellipsisTip(row.description, { cls: 'flow-desc' }) : null
       ])
   },
   {
     title: 'Python / 脚本',
     key: 'script',
-    width: 210,
+    width: 145,
+    minWidth: 120,
+    resizable: true,
     render: (row) =>
       h('div', { class: 'flow-script-cell' }, [
-        h('div', { class: 'mono flow-script-line', title: row.python_path }, baseName(row.python_path)),
-        h('div', { class: 'mono flow-desc', title: row.script_path }, baseName(row.script_path))
+        ellipsisTip(baseName(row.python_path), { tooltip: row.python_path, cls: 'mono flow-script-line' }),
+        ellipsisTip(baseName(row.script_path), { tooltip: row.script_path, cls: 'mono flow-desc' })
       ])
   },
   {
     title: '参数数',
     key: 'param_count',
-    width: 76,
+    width: 60,
+    minWidth: 52,
     align: 'center',
+    resizable: true,
     render: (row) => row.param_count ?? (row.args_schema || []).length
   },
   {
     title: '录屏',
     key: 'record_video',
-    width: 70,
+    width: 52,
+    minWidth: 44,
     align: 'center',
+    resizable: true,
     render: (row) =>
       h(
         NTag,
@@ -162,7 +176,9 @@ const columns = [
   {
     title: '最近执行',
     key: 'last_run',
-    width: 178,
+    width: 166,
+    minWidth: 150,
+    resizable: true,
     render: (row) => {
       const lr = row.last_run
       if (!lr) return h('span', { class: 'muted' }, '—')
@@ -175,8 +191,10 @@ const columns = [
   {
     title: '定时计划',
     key: 'schedule_count',
-    width: 88,
+    width: 72,
+    minWidth: 62,
     align: 'center',
+    resizable: true,
     render: (row) =>
       h(
         NButton,
@@ -192,8 +210,10 @@ const columns = [
   {
     title: '任务数',
     key: 'run_count',
-    width: 88,
+    width: 60,
+    minWidth: 52,
     align: 'center',
+    resizable: true,
     render: (row) =>
       h(
         NButton,
@@ -209,8 +229,10 @@ const columns = [
   {
     title: '启用',
     key: 'enabled',
-    width: 70,
+    width: 52,
+    minWidth: 44,
     align: 'center',
+    resizable: true,
     render: (row) =>
       h(NSwitch, {
         value: row.enabled,
@@ -222,9 +244,11 @@ const columns = [
   {
     title: '操作',
     key: 'actions',
-    width: 240,
+    width: 232,
+    minWidth: 210,
+    resizable: true,
     render: (row) =>
-      h(NSpace, { size: 12, wrap: false }, {
+      h(NSpace, { size: 8, wrap: false }, {
         default: () => [
           row.running
             ? h(
@@ -250,6 +274,9 @@ const columns = [
       })
   }
 ]
+
+const columns = computed(() => resizeStore.apply(baseColumns))
+const onColumnResize = resizeStore.onColumnResize
 
 async function load() {
   loading.value = true
@@ -430,6 +457,12 @@ onBeforeUnmount(() => {
 }
 :deep(.flow-name-cell) {
   padding: 2px 0;
+  min-width: 0;
+  max-width: 100%;
+}
+:deep(.flow-script-cell) {
+  min-width: 0;
+  max-width: 100%;
 }
 :deep(.flow-name) {
   font-size: 13px;
@@ -462,6 +495,7 @@ onBeforeUnmount(() => {
 }
 :deep(.last-run-time) {
   font-size: 12px;
+  white-space: nowrap;
 }
 :deep(.muted) {
   color: var(--text-3);
