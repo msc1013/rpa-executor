@@ -83,6 +83,21 @@ textarea {
   text-align: center;
 }
 
+.activation-status-hint {
+  display: none;
+  width: 100%;
+  margin: -8px 0 14px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fff2f0;
+  border: 1px solid #ffccc7;
+  color: #cf1322;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+.activation-status-hint.show { display: block; }
+
 .install-code-box {
   width: 100%;
   display: flex;

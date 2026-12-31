@@ -40,6 +40,10 @@ def set_many(conn: sqlite3.Connection, patch: dict) -> dict:
                 value = int(value)
             except (TypeError, ValueError):
                 continue
+        elif isinstance(default, str):
+            value = "" if value is None else str(value)
+        if key == "feishu_mode" and value not in ("app", "webhook"):
+            value = "app"
         conn.execute(
             "INSERT INTO settings (key, value) VALUES (?, ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",

@@ -24,10 +24,12 @@ PUB_KEY = _TMP_DIR / "public_key.b64"
 PUB_KEY.write_text(base64.b64encode(_PUBLIC_RAW).decode("ascii"), encoding="utf-8")
 
 
-def issue_license(install_code: str, customer: str = "", iat: str = "2026-12-29") -> dict:
+def issue_license(install_code: str, customer: str = "", iat: str = "2026-12-29", exp: str | None = None) -> dict:
     code = "".join(str(install_code).split()).upper()
-    payload = {"v": 1, "code": code, "customer": customer, "iat": iat}
+    payload = {"v": 2, "code": code, "customer": customer, "iat": iat}
+    if exp:
+        payload["exp"] = exp
     data = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     signature = _PRIVATE_KEY.sign(data)
-    license_code = f"RPA1.{b64u_encode(data)}.{b64u_encode(signature)}"
+    license_code = f"RPA2.{b64u_encode(data)}.{b64u_encode(signature)}"
     return {"payload": payload, "license_code": license_code}

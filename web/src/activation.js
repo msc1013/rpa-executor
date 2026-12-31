@@ -8,6 +8,7 @@ const copyLabel = document.getElementById('copyLabel')
 const submitBtn = document.getElementById('submitBtn')
 const quitBtn = document.getElementById('quitBtn')
 const errorEl = document.getElementById('error')
+const statusHintEl = document.getElementById('statusHint')
 
 let installCode = ''
 let submitting = false
@@ -56,6 +57,10 @@ async function init() {
     if (info && info.ok) {
       installCode = info.install_code || ''
       installCodeEl.textContent = installCode || '—'
+      if (info.reason && info.reason !== '未激活') {
+        statusHintEl.textContent = info.reason
+        statusHintEl.classList.add('show')
+      }
     } else {
       installCodeEl.textContent = '—'
       errorEl.textContent = (info && info.message) || '读取安装码失败'

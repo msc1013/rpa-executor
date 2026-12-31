@@ -6,6 +6,12 @@
       </div>
       <h2 class="activation-title">激活 RPA执行器</h2>
       <p class="activation-sub">请将下方安装码发送给管理员获取激活码</p>
+      <div v-if="status.expired || status.reason && status.reason !== '未激活'" class="activation-reason">
+        {{ status.reason || '授权已到期，请重新激活' }}
+      </div>
+      <div v-else-if="status.expires_at_local && !status.permanent" class="activation-expire-info">
+        当前授权有效期至 {{ status.expires_at_local }}
+      </div>
 
       <div class="install-code-box">
         <span class="install-code-text selectable">{{ installCode }}</span>
@@ -21,7 +27,7 @@
         v-model:value="code"
         type="textarea"
         :autosize="{ minRows: 3, maxRows: 4 }"
-        placeholder="粘贴激活码（RPA1.xxx.xxx）"
+        placeholder="粘贴激活码"
         :disabled="submitting"
         @keydown.enter.exact.prevent="submit"
       />
@@ -60,6 +66,7 @@ const submitting = ref(false)
 const copied = ref(false)
 
 const installCode = computed(() => store.bootstrap?.status?.install_code || '—')
+const status = computed(() => store.bootstrap?.status || {})
 
 async function copyCode() {
   const text = installCode.value

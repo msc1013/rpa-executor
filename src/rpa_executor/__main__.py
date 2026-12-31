@@ -22,6 +22,7 @@ from .api import Api
 from .db import Database, init_db
 from .events import EventBus
 from .license import LicenseGuard
+from .license_notifier import LicenseNotificationService
 from .media_server import MediaServer
 from .runner.manager import RunManager
 from .scheduler.service import ScheduleService
@@ -38,6 +39,28 @@ def _message_box(title: str, text: str, error: bool = True) -> None:
         ctypes.windll.user32.MessageBoxW(None, text, title, flags)
     except Exception:  # noqa: BLE001
         print(f"{title}: {text}", file=sys.stderr)
+
+
+def _center_on_screen(width: int, height: int) -> tuple[int, int] | None:
+    """按当前主屏工作区计算窗口居中坐标（自动避开任务栏）。"""
+    try:
+        class _Rect(ctypes.Structure):
+            _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long), ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+
+        rect = _Rect()
+        # SPI_GETWORKAREA = 0x0030
+        if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):
+            work_w = max(0, rect.right - rect.left)
+            work_h = max(0, rect.bottom - rect.top)
+            return (
+                rect.left + max(0, (work_w - width) // 2),
+                rect.top + max(0, (work_h - height) // 2),
+            )
+        screen_w = ctypes.windll.user32.GetSystemMetrics(0)
+        screen_h = ctypes.windll.user32.GetSystemMetrics(1)
+        return max(0, (screen_w - width) // 2), max(0, (screen_h - height) // 2)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _acquire_single_instance() -> bool:
@@ -140,9 +163,11 @@ def main(argv: list[str] | None = None) -> int:
     guard = LicenseGuard(data_root, paths.public_key_path())
     events = EventBus()
     runner = RunManager(db, events, data_root)
-    scheduler = ScheduleService(db, runner, events)
+    scheduler = ScheduleService(db, runner, events, license_check=lambda: bool(guard.status().get("activated")))
     media = MediaServer(data_root)
     api = Api(db, guard, events, data_root, runner, scheduler, media, manage_services=True)
+    license_notifier = LicenseNotificationService(guard, db, data_root)
+    license_notifier.start()
     activated = api._is_activated()
     if activated:
         api._start_services()
@@ -176,12 +201,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.start_view and activated:
         url = f"{url}#{args.start_view}"
 
+    win_width, win_height = 1360, 860
+    pos = _center_on_screen(win_width, win_height)
     window = webview.create_window(
         APP_NAME,
         url,
         js_api=api,
-        width=1360,
-        height=860,
+        width=win_width,
+        height=win_height,
+        x=pos[0] if pos else None,
+        y=pos[1] if pos else None,
         min_size=(1120, 700),
         resizable=True,
         background_color="#F5F7FA",
@@ -200,6 +229,7 @@ def main(argv: list[str] | None = None) -> int:
             icon=str(icon) if icon.is_file() else None,
         )
     finally:
+        license_notifier.stop()
         media.stop()
         scheduler.stop()
         runner.shutdown()

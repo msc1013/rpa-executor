@@ -32,7 +32,7 @@
           </nav>
           <div class="sidebar-footer">
             <span class="status-dot" :class="store.activated ? 'ok' : 'off'"></span>
-            <span>{{ store.activated ? '已激活' : '未激活' }}</span>
+            <span>{{ store.activated ? '已激活' : (store.bootstrap?.status?.expired ? '已过期' : '未激活') }}</span>
             <span class="ver">v{{ version }}</span>
           </div>
         </aside>
@@ -53,12 +53,13 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { zhCN, dateZhCN } from 'naive-ui'
 import { LayoutDashboard, List, Clock, History, Settings } from 'lucide-vue-next'
 import AppLogo from './components/AppLogo.vue'
 import { themeOverrides } from './theme'
 import { store } from './store'
+import { apiCall } from './bridge'
 import ActivationView from './views/ActivationView.vue'
 import DashboardView from './views/DashboardView.vue'
 import FlowListView from './views/FlowListView.vue'
@@ -103,8 +104,27 @@ watch(
   }
 )
 
+let activationTimer = null
+
+async function refreshActivationStatus() {
+  if (!store.bootstrap) return
+  try {
+    const res = await apiCall('get_activation_info')
+    if (res && res.ok) {
+      store.bootstrap.status = { ...(store.bootstrap.status || {}), ...res }
+    }
+  } catch (err) {
+    // 状态轮询失败不打断界面
+  }
+}
+
 onMounted(async () => {
   await store.refresh()
   if (!store.activated) store.showActivation = true
+  activationTimer = setInterval(refreshActivationStatus, 30000)
+})
+
+onBeforeUnmount(() => {
+  clearInterval(activationTimer)
 })
 </script>

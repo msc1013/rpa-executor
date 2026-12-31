@@ -19,15 +19,25 @@ logger = logging.getLogger(__name__)
 
 
 class ScheduleService:
-    def __init__(self, db, runner: RunManager, events: EventBus):
+    def __init__(self, db, runner: RunManager, events: EventBus, license_check=None):
         self.db = db
         self.runner = runner
         self.events = events
+        self._license_check = license_check
         self._scheduler = BackgroundScheduler(
             timezone=TZ,
             job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": 300},
         )
         self._started = False
+
+    def _license_active(self) -> bool:
+        if self._license_check is None:
+            return True
+        try:
+            return bool(self._license_check())
+        except Exception:  # noqa: BLE001
+            logger.exception("license check failed")
+            return False
 
     # ---------- 生命周期 ----------
 
@@ -118,6 +128,9 @@ class ScheduleService:
     def _fire(self, schedule_id: int) -> None:
         """APScheduler 到点回调：提交到 RunManager。"""
         try:
+            if not self._license_active():
+                logger.warning("schedule %s skipped: 软件未激活或授权已到期", schedule_id)
+                return
             with self.db.read() as conn:
                 sched = repo_schedules.get_schedule(conn, int(schedule_id))
                 flow = repo_flows.get_flow(conn, int(sched["flow_id"])) if sched else None
@@ -151,6 +164,8 @@ class ScheduleService:
             sid = int(schedule_id)
         except (TypeError, ValueError):
             return {"ok": False, "message": "计划 ID 不正确"}
+        if not self._license_active():
+            return {"ok": False, "message": "软件未激活或授权已到期，请先重新激活"}
         with self.db.read() as conn:
             sched = repo_schedules.get_schedule(conn, sid)
             if not sched:

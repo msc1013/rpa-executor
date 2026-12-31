@@ -16,13 +16,14 @@ from pathlib import Path
 
 import webview
 
-from . import APP_NAME, APP_VERSION, demo, paths
+from . import APP_NAME, APP_VERSION, demo, feishu, paths
 from .const import RULE_TYPES, RUN_STATUSES, TRIGGER_RERUN, TRIGGER_TYPES
 from .db import Database, repo_flows, repo_runs, repo_schedules, repo_settings
 from .events import EventBus
 from .flows.introspect import introspect
 from .flows.validate import validate_flow_payload
 from .license import LicenseError, LicenseGuard
+from .license_notifier import config_from_mapping, send_test_notification
 from .media_server import MediaServer
 from .runner.manager import RunManager
 from .scheduler.rules import normalize_rule, preview_next_times
@@ -155,10 +156,11 @@ def _requires_activation(fallback=None):
     def decorator(fn):
         @functools.wraps(fn)
         def wrapper(self, *args, **kwargs):
-            if not getattr(self, "_activated", False):
+            active = self._is_activated() if hasattr(self, "_is_activated") else bool(getattr(self, "_activated", False))
+            if not active:
                 if fallback is not None:
                     return fallback() if callable(fallback) else fallback
-                return {"ok": False, "code": "NOT_ACTIVATED", "message": "软件未激活，请先完成激活"}
+                return {"ok": False, "code": "NOT_ACTIVATED", "message": "软件未激活或授权已到期，请先完成激活"}
             return fn(self, *args, **kwargs)
 
         wrapper.__signature__ = inspect.signature(fn)
@@ -202,7 +204,12 @@ class Api:
         self._window = window
 
     def _is_activated(self) -> bool:
-        return bool(self._activated)
+        """动态检查激活与到期状态（运行中到期后立即拦截业务接口）。"""
+        try:
+            return bool(self.guard.status().get("activated"))
+        except Exception:  # noqa: BLE001
+            logger.exception("check activation status failed")
+            return False
 
     def _start_services(self) -> None:
         """激活成功后再启动任务执行/定时/媒体服务，未激活时保持休眠。"""
@@ -217,7 +224,7 @@ class Api:
     # ---------- 应用/激活 ----------
 
     def get_activation_info(self) -> dict:
-        """未激活激活页专用：只返回安装码与版本等最小信息。"""
+        """激活页/状态轮询专用：只返回安装码与授权状态等最小信息。"""
         status = self.guard.status()
         return {
             "ok": True,
@@ -226,12 +233,22 @@ class Api:
             "install_code": status.get("install_code", ""),
             "activated": bool(status.get("activated")),
             "reason": status.get("reason", ""),
+            "customer": status.get("customer", ""),
+            "issued_at": status.get("issued_at", ""),
+            "activated_at": status.get("activated_at", ""),
+            "expires_at": status.get("expires_at", ""),
+            "expires_at_local": status.get("expires_at_local", ""),
+            "permanent": bool(status.get("permanent")),
+            "expired": bool(status.get("expired")),
+            "remaining_seconds": status.get("remaining_seconds"),
+            "days_left": status.get("days_left"),
+            "clock_rollback": bool(status.get("clock_rollback")),
         }
 
     def get_bootstrap(self) -> dict:
         status = self.guard.status()
-        if not self._activated or not status.get("activated"):
-            # 未激活不返回设置/枚举/业务数据，防止通过 API 探测主界面信息
+        if not self._is_activated():
+            # 未激活/已到期不返回设置/枚举/业务数据，防止通过 API 探测主界面信息
             return {
                 "app_name": APP_NAME,
                 "app_version": APP_VERSION,
@@ -257,7 +274,7 @@ class Api:
         except Exception as exc:  # noqa: BLE001
             logger.exception("activate failed")
             return {"ok": False, "message": f"激活失败：{exc}"}
-        self._activated = True
+        self._activated = bool(status.get("activated"))
         try:
             with self.db.tx() as conn:
                 conn.execute(
@@ -275,9 +292,33 @@ class Api:
                 )
         except Exception:  # noqa: BLE001
             logger.exception("write activation record failed")
-        logger.info("activated: customer=%s", status.get("customer", ""))
+        logger.info("activated: customer=%s expires_at=%s", status.get("customer", ""), status.get("expires_at_local", ""))
         self._start_services()
         return {"ok": True, "status": status}
+
+    # ---------- 飞书通知 ----------
+
+    def list_feishu_chats(self, app_id: str = "", app_secret: str = "") -> dict:
+        try:
+            chats = feishu.list_chats(app_id, app_secret)
+            return {"ok": True, "chats": chats}
+        except Exception as exc:  # noqa: BLE001
+            msg = str(exc)
+            if "权限" in msg or "scope" in msg.lower() or "99991672" in msg:
+                msg += "；请确认飞书应用已开通 im:chat:readonly（或 im:chat）权限并发布版本，且机器人已加入群聊"
+            return {"ok": False, "message": msg, "chats": []}
+
+    def test_feishu_notification(self, config: dict | None = None) -> dict:
+        if isinstance(config, dict):
+            raw = config
+        else:
+            with self.db.read() as conn:
+                raw = repo_settings.get_all(conn)
+        cfg = config_from_mapping(raw)
+        # 测试时不要求先打开总开关
+        cfg["enabled"] = True
+        res = send_test_notification(cfg, self.guard)
+        return res
 
     # ---------- 设置 ----------
 

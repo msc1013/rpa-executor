@@ -45,8 +45,17 @@ DEFAULT_SETTINGS = {
     "video_retention_days": 14,  # 录屏保留天数
     "close_to_tray": True,       # 关闭窗口最小化到托盘
     "auto_start": False,         # 开机自启（HKCU Run）
+    # 飞书通知
+    "feishu_enabled": False,
+    "feishu_mode": "app",        # app=自建应用机器人 / webhook=群机器人
+    "feishu_app_id": "",
+    "feishu_app_secret": "",
+    "feishu_chat_id": "",
+    "feishu_chat_name": "",
+    "feishu_webhook_url": "",
+    "feishu_webhook_secret": "",
 }
 
 # 激活码前缀
-LICENSE_PREFIX = "RPA1"
+LICENSE_PREFIX = "RPA2"
 INSTALL_CODE_PREFIX = "RPA"

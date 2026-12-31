@@ -340,6 +340,27 @@ textarea,
   text-align: center;
 }
 
+.activation-reason {
+  width: 100%;
+  margin: -8px 0 14px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fff2f0;
+  border: 1px solid #ffccc7;
+  color: #cf1322;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.activation-expire-info {
+  width: 100%;
+  margin: -8px 0 14px;
+  font-size: 12px;
+  color: var(--text-3);
+  text-align: center;
+}
+
 .install-code-box {
   width: 100%;
   display: flex;
