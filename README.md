@@ -54,6 +54,10 @@
 
 ![设置](docs/screenshots/settings.png)
 
+### 飞书通知设置
+
+![飞书通知设置](docs/screenshots/settings-feishu.png)
+
 ### 激活页（未激活时唯一加载的界面）
 
 ![激活页](docs/screenshots/activation.png)
